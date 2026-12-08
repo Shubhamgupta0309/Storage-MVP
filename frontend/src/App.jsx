@@ -4,6 +4,7 @@ import api from './services/api'
 
 function App() {
   const [files, setFiles] = useState([])
+  const [storageType, setStorageType] = useState('offline')
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
@@ -34,14 +35,16 @@ function App() {
     if (!selectedFile) return
 
     const formData = new FormData()
+    formData.append('storage_type', storageType)
     formData.append('file', selectedFile)
 
     try {
+      setError('')
       setUploading(true)
       await api.post('/files/upload', formData)
       await fetchFiles()
     } catch (err) {
-      setError('File upload failed.')
+      setError(err.response?.data?.error || 'File upload failed.')
     } finally {
       setUploading(false)
       event.target.value = ''
@@ -51,6 +54,7 @@ function App() {
   // Download file
   const handleDownload = async (id, filename) => {
     try {
+      setError('')
       const response = await api.get(`/files/${id}/download`, {
         responseType: 'blob'
       })
@@ -64,7 +68,16 @@ function App() {
 
       window.URL.revokeObjectURL(url)
     } catch (err) {
-      setError('Download failed.')
+      let message = 'Download failed.'
+      if (err.response?.data instanceof Blob) {
+        try {
+          const parsed = JSON.parse(await err.response.data.text())
+          if (parsed.error) message = parsed.error
+        } catch {
+          // Keep default error message when response body is not JSON
+        }
+      }
+      setError(message)
     }
   }
 
@@ -75,10 +88,11 @@ function App() {
     if (!confirmed) return
 
     try {
+      setError('')
       await api.delete(`/files/${id}`)
       await fetchFiles()
     } catch (err) {
-      setError('File deletion failed.')
+      setError(err.response?.data?.error || 'File deletion failed.')
     }
   }
 
@@ -135,11 +149,38 @@ function App() {
             </h2>
           </div>
 
-          <div className="bg-white rounded-xl p-6 shadow-sm">
-            <p className="text-gray-500">Storage Type</p>
-            <h2 className="text-3xl font-bold mt-2 text-blue-600">
-              Offline
-            </h2>
+          <div className="bg-white rounded-xl p-6 shadow-sm flex items-center justify-between gap-4">
+            <div>
+              <p className="text-gray-500">Storage Type</p>
+              <h2 className="text-3xl font-bold mt-2 text-blue-600 capitalize">
+                {storageType}
+              </h2>
+            </div>
+
+            <div className="inline-flex rounded-lg bg-gray-100 p-1">
+              <button
+                type="button"
+                onClick={() => setStorageType('offline')}
+                className={`px-3 py-1.5 rounded-md text-sm font-medium transition ${
+                  storageType === 'offline'
+                    ? 'bg-white text-green-700 shadow-sm'
+                    : 'text-gray-600 hover:text-gray-800'
+                }`}
+              >
+                Offline
+              </button>
+              <button
+                type="button"
+                onClick={() => setStorageType('online')}
+                className={`px-3 py-1.5 rounded-md text-sm font-medium transition ${
+                  storageType === 'online'
+                    ? 'bg-white text-blue-700 shadow-sm'
+                    : 'text-gray-600 hover:text-gray-800'
+                }`}
+              >
+                Online
+              </button>
+            </div>
           </div>
 
         </div>
@@ -181,7 +222,13 @@ function App() {
                       </td>
 
                       <td className="py-4">
-                        <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm">
+                        <span
+                          className={`px-3 py-1 rounded-full text-sm ${
+                            file.storage_type === 'online'
+                              ? 'bg-blue-100 text-blue-700'
+                              : 'bg-green-100 text-green-700'
+                          }`}
+                        >
                           {file.storage_type}
                         </span>
                       </td>
