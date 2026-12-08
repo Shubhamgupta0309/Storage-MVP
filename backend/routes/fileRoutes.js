@@ -76,4 +76,56 @@ router.get("/", (req, res) => {
   res.json(files);
 });
 
+
+// 3. Download a file
+router.get("/:id/download", (req, res) => {
+  const file = db.prepare(
+    "SELECT * FROM files WHERE id = ?"
+  ).get(req.params.id);
+
+  if (!file) {
+    return res.status(404).json({
+      error: "File not found in database"
+    });
+  }
+
+  const filePath = path.join(uploadsDir, file.filename);
+
+  if (!fs.existsSync(filePath)) {
+    return res.status(404).json({
+      error: "Physical file not found",
+      filename: file.filename
+    });
+  }
+
+  res.download(filePath, file.original_name);
+});
+
+
+// 4. Delete a file
+router.delete("/:id", (req, res) => {
+  const file = db.prepare(
+    "SELECT * FROM files WHERE id = ?"
+  ).get(req.params.id);
+
+  if (!file) {
+    return res.status(404).json({
+      error: "File not found"
+    });
+  }
+
+  const filePath = path.join(uploadsDir, file.filename);
+
+  if (fs.existsSync(filePath)) {
+    fs.unlinkSync(filePath);
+  }
+
+  db.prepare("DELETE FROM files WHERE id = ?")
+    .run(req.params.id);
+
+  res.json({
+    message: "File deleted successfully"
+  });
+});
+
 module.exports = router;
