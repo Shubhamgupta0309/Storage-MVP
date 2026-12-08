@@ -1,0 +1,26 @@
+
+# Dependencies
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Uploaded files and local database
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/storage.db
+
+# Build files
+dist/
+frontend/dist/
+
+# Logs
+*.log
+
+# Operating system
+.DS_Store
+Thumbs.db
