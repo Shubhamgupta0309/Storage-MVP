@@ -1,20 +1,11 @@
-const Database = require('better-sqlite3');
-const path = require('path');
+const path = require("path");
+const { createDatabase } = require("./db/migrator");
 
-const db = new Database(path.join(__dirname, 'storage.db'));
+const dbPath = process.env.DB_PATH || path.join(__dirname, "storage.db");
+const db = createDatabase(dbPath, {
+  backupDir: path.join(__dirname, "backups"),
+});
 
-
-db.exec(`
-    CREATE TABLE IF NOT EXISTS files (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        original_name TEXT NOT NULL,
-        filename TEXT NOT NULL,
-        size INTEGER NOT NULL,
-        storage_type TEXT NOT NULL DEFAULT 'offline',
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    );
-`);
-
-console.log('Database Connected');
+console.log("Database Connected");
 
 module.exports = db;
