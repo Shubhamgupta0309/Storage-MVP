@@ -3,7 +3,7 @@ const fs = require("fs");
 const path = require("path");
 
 const MIGRATIONS = [
-  require("../migrations/001_storage_foundation"),
+  require("../migrations/storage_foundation"),
 ];
 
 /**

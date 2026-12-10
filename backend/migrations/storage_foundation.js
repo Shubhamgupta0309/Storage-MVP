@@ -66,23 +66,23 @@ function up(db) {
         .prepare("SELECT id FROM roles WHERE name = 'owner'")
         .get();
 
-      // Ensure user id=1 exists as the default system/legacy owner so migrated
-      // files retain valid ownership and foreign-key integrity.
+      const filesTableInfo = db.prepare("PRAGMA table_info(files)").all();
+      const hasLegacyFiles =
+        filesTableInfo.length > 0 &&
+        filesTableInfo.some((col) => col.name === "filename");
+      const legacyFileCount = hasLegacyFiles
+        ? db.prepare("SELECT COUNT(*) AS count FROM files").get().count
+        : 0;
       const existingUsers = db
         .prepare("SELECT COUNT(*) AS count FROM users")
         .get().count;
 
-      if (existingUsers === 0) {
+      if (existingUsers === 0 && legacyFileCount > 0) {
         db.prepare(`
           INSERT INTO users (id, name, email, password_hash, role_id)
           VALUES (1, 'System Owner', 'system@local.mvp', '!MIGRATED_LOCKED!', ?)
         `).run(ownerRole.id);
       }
-
-      const filesTableInfo = db.prepare("PRAGMA table_info(files)").all();
-      const hasLegacyFiles =
-        filesTableInfo.length > 0 &&
-        filesTableInfo.some((col) => col.name === "filename");
 
       if (filesTableInfo.length === 0) {
         db.exec(FILES_TABLE_SQL);

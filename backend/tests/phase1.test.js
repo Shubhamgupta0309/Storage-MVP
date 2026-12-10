@@ -223,6 +223,22 @@ test("Migration 001 backs up legacy DB, preserves rows, and enforces foreign key
   }
 });
 
+test("Migration 001 does not create a system owner for a fresh database", () => {
+  const tmp = makeTempDir("phase1-empty-mig-");
+  const dbPath = path.join(tmp, "storage.db");
+
+  try {
+    const db = createDatabase(dbPath, { backupDir: path.join(tmp, "backups") });
+    try {
+      assert.deepEqual(db.prepare("SELECT name, email FROM users").all(), []);
+    } finally {
+      db.close();
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
 test("Storage key validation blocks path traversal and LocalStorageProvider writes atomically", async () => {
   const tmp = makeTempDir("phase1-local-");
   const rootDir = path.join(tmp, "storage-data");
@@ -350,6 +366,7 @@ test("Concurrent multi-user uploads avoid collisions, enforce idempotency, and s
   try {
     const ownerRole = db.prepare("SELECT id FROM roles WHERE name = 'owner'").get();
     for (const [id, name, email] of [
+      [1, "Test Owner", "test-owner@example.com"],
       [101, "Shubham", "shubham@example.com"],
       [102, "User 2", "user2@example.com"],
       [103, "Darsh", "darsh@example.com"],

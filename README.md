@@ -54,6 +54,7 @@ For deep design details (key-management/KMS recommendations, SQLite vs. PostgreS
 - Writes stream to `storage-data/tmp/<uuid>.part` and finalize atomically via `fs.promises.rename`.
 - Strict path-traversal validation blocks `..`, backslashes, null bytes, and escapes outside root.
 - Pre-upgrade files in `backend/uploads/` remain readable via `legacy_path_mode = 1`.
+- A locked `System Owner` is created only when migrating legacy files without existing users, to preserve their ownership; fresh databases do not create this account.
 
 ### S3-Compatible Storage (`S3StorageProvider`)
 - Local S3 service: **Silo** (`pgsty/silo`) running in Docker (`http://localhost:9000`, bucket `storage-mvp`).
